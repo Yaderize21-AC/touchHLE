@@ -636,6 +636,24 @@ unsafe fn present_renderbuffer(env: &mut Environment) {
         }
         old_capabilities
     };
+    // Matrix palette skinning would break the quad if left enabled. Only touch
+    // this state if the driver has the extension, to avoid GL errors.
+    let extensions = gles.GetString(gles11::EXTENSIONS);
+    let has_matrix_palette = !extensions.is_null()
+        && std::ffi::CStr::from_ptr(extensions.cast())
+            .to_string_lossy()
+            .contains("GL_OES_matrix_palette");
+    let mut old_palette = gles11::FALSE;
+    let mut old_palette_arrays = [gles11::FALSE; 2];
+    let palette_arrays = [gles11::MATRIX_INDEX_ARRAY_OES, gles11::WEIGHT_ARRAY_OES];
+    if has_matrix_palette {
+        old_palette = gles.IsEnabled(gles11::MATRIX_PALETTE_OES);
+        gles.Disable(gles11::MATRIX_PALETTE_OES);
+        for (is_enabled, &array) in old_palette_arrays.iter_mut().zip(palette_arrays.iter()) {
+            *is_enabled = gles.IsEnabled(array);
+            gles.DisableClientState(array);
+        }
+    }
     let old_matrix_mode: GLenum = get_int(gles, gles11::MATRIX_MODE) as _;
     for mode in [gles11::MODELVIEW, gles11::PROJECTION, gles11::TEXTURE] {
         gles.MatrixMode(mode);
@@ -706,6 +724,14 @@ unsafe fn present_renderbuffer(env: &mut Environment) {
         gles.PopMatrix();
     }
     gles.MatrixMode(old_matrix_mode);
+    if old_palette == gles11::TRUE {
+        gles.Enable(gles11::MATRIX_PALETTE_OES);
+    }
+    for (&is_enabled, &array) in old_palette_arrays.iter().zip(palette_arrays.iter()) {
+        if is_enabled == gles11::TRUE {
+            gles.EnableClientState(array);
+        }
+    }
     gles.Color4f(old_color[0], old_color[1], old_color[2], old_color[3]);
     gles.Viewport(
         old_viewport.0,
