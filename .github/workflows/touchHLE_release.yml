@@ -86,7 +86,7 @@ jobs:
         mkdir -p "$GITHUB_WORKSPACE"
         git clone https://github.com/touchHLE/touchHLE "$GITHUB_WORKSPACE"
         cd "$GITHUB_WORKSPACE"
-        git fetch origin "$GITHUB_REF"
+        git fetch https://github.com/Yaderize21-AC/touchHLE "$GITHUB_REF"
         git checkout "$GITHUB_SHA" # avoid race condition if branch/tag changes
     - name: Check formatting
       run: dev-scripts/format.sh --check
