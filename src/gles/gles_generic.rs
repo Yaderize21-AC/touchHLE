@@ -189,6 +189,32 @@ pub trait GLES {
         stride: GLsizei,
         pointer: *const GLvoid,
     );
+    // OES_matrix_palette. Only the native driver implements these for now.
+    unsafe fn CurrentPaletteMatrixOES(&mut self, _index: GLuint) {
+        unimplemented!("OES_matrix_palette needs the native OpenGL ES 1.1 driver")
+    }
+    unsafe fn LoadPaletteFromModelViewMatrixOES(&mut self) {
+        unimplemented!("OES_matrix_palette needs the native OpenGL ES 1.1 driver")
+    }
+    unsafe fn MatrixIndexPointerOES(
+        &mut self,
+        _size: GLint,
+        _type_: GLenum,
+        _stride: GLsizei,
+        _pointer: *const GLvoid,
+    ) {
+        unimplemented!("OES_matrix_palette needs the native OpenGL ES 1.1 driver")
+    }
+    unsafe fn WeightPointerOES(
+        &mut self,
+        _size: GLint,
+        _type_: GLenum,
+        _stride: GLsizei,
+        _pointer: *const GLvoid,
+    ) {
+        unimplemented!("OES_matrix_palette needs the native OpenGL ES 1.1 driver")
+    }
+
     unsafe fn NormalPointer(&mut self, type_: GLenum, stride: GLsizei, pointer: *const GLvoid);
     unsafe fn TexCoordPointer(
         &mut self,

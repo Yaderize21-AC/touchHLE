@@ -88,8 +88,12 @@ impl GLES for GLES1Native<'_> {
         let renderer = CStr::from_ptr(gles11::GetString(gles11::RENDERER) as *const _);
         // OpenGL ES requires the version to be prefixed "OpenGL ES", so we
         // don't need to contextualize it.
+        let extensions = CStr::from_ptr(gles11::GetString(gles11::EXTENSIONS) as *const _);
+        let matrix_palette = extensions
+            .to_string_lossy()
+            .contains("GL_OES_matrix_palette");
         format!(
-            "{} / {} / {}",
+            "{} / {} / {} / GL_OES_matrix_palette: {matrix_palette}",
             version.to_string_lossy(),
             vendor.to_string_lossy(),
             renderer.to_string_lossy()
@@ -373,6 +377,30 @@ impl GLES for GLES1Native<'_> {
     }
     unsafe fn NormalPointer(&mut self, type_: GLenum, stride: GLsizei, pointer: *const GLvoid) {
         gles11::NormalPointer(type_, stride, pointer)
+    }
+    unsafe fn CurrentPaletteMatrixOES(&mut self, index: GLuint) {
+        gles11::CurrentPaletteMatrixOES(index)
+    }
+    unsafe fn LoadPaletteFromModelViewMatrixOES(&mut self) {
+        gles11::LoadPaletteFromModelViewMatrixOES()
+    }
+    unsafe fn MatrixIndexPointerOES(
+        &mut self,
+        size: GLint,
+        type_: GLenum,
+        stride: GLsizei,
+        pointer: *const GLvoid,
+    ) {
+        gles11::MatrixIndexPointerOES(size, type_, stride, pointer)
+    }
+    unsafe fn WeightPointerOES(
+        &mut self,
+        size: GLint,
+        type_: GLenum,
+        stride: GLsizei,
+        pointer: *const GLvoid,
+    ) {
+        gles11::WeightPointerOES(size, type_, stride, pointer)
     }
     unsafe fn TexCoordPointer(
         &mut self,
