@@ -92,8 +92,13 @@ impl GLES for GLES1Native<'_> {
         let matrix_palette = extensions
             .to_string_lossy()
             .contains("GL_OES_matrix_palette");
+        let (mut matrices, mut units) = (0, 0);
+        if matrix_palette {
+            gles11::GetIntegerv(gles11::MAX_PALETTE_MATRICES_OES, &mut matrices);
+            gles11::GetIntegerv(gles11::MAX_VERTEX_UNITS_OES, &mut units);
+        }
         format!(
-            "{} / {} / {} / GL_OES_matrix_palette: {matrix_palette}",
+            "{} / {} / {} / GL_OES_matrix_palette: {matrix_palette} ({matrices} matrices, {units} units)",
             version.to_string_lossy(),
             vendor.to_string_lossy(),
             renderer.to_string_lossy()
@@ -805,6 +810,18 @@ impl GLES for GLES1Native<'_> {
         width: GLsizei,
         height: GLsizei,
     ) {
+        // The PowerVR GPUs in early iPhones keep much more depth precision than
+        // a 16-bit buffer, so games can flicker or break up ("z-fighting") on
+        // other GPUs. Ask for 24 bits instead if the driver can do that.
+        let extensions = CStr::from_ptr(gles11::GetString(gles11::EXTENSIONS) as *const _);
+        let internalformat = if internalformat == gles11::DEPTH_COMPONENT16_OES
+            && extensions.to_string_lossy().contains("GL_OES_depth24")
+        {
+            log!("Using a 24-bit depth buffer instead of a 16-bit one.");
+            0x81A6 // GL_DEPTH_COMPONENT24_OES, not in our bindings
+        } else {
+            internalformat
+        };
         gles11::RenderbufferStorageOES(target, internalformat, width, height)
     }
     unsafe fn FramebufferRenderbufferOES(
