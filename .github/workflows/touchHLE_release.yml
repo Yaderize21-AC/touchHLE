@@ -91,7 +91,7 @@ jobs:
     - name: Check formatting
       run: dev-scripts/format.sh --check
     - name: Get Submodules
-      run: git submodule update --init
+      run: git submodule update --init && git -C vendor/SDL fetch --depth 1 origin tag release-2.32.10 && git -C vendor/SDL checkout release-2.32.10
     - name: Try to get cached copy of Boost
       id: cache-boost
       uses: actions/cache@v3
