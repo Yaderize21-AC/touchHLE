@@ -127,15 +127,15 @@ jobs:
       uses: actions/cache@v3
       with:
         path: android-ndk
-        key: android-ndk-r25c
+        key: android-ndk-r27c
     - if: ${{ steps.cache-android-ndk.outputs.cache-hit != 'true' }}
       name: Download Android NDK
-      run: curl -L -o android-ndk-r25c-linux.zip "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"
+      run: curl -L -o android-ndk-r27c-linux.zip "https://dl.google.com/android/repository/android-ndk-r27c-linux.zip"
     - if: ${{ steps.cache-android-ndk.outputs.cache-hit != 'true' }}
       name: Extract Android NDK
-      run: unzip -q android-ndk-r25c-linux.zip -d android-ndk
+      run: unzip -q android-ndk-r27c-linux.zip -d android-ndk
     - name: Link Android NDK
-      run: ln -s $PWD'/android-ndk/android-ndk-r25c' $ANDROID_SDK_ROOT'/ndk/25.2.9519653'
+      run: ln -s $PWD'/android-ndk/android-ndk-r27c' $ANDROID_SDK_ROOT'/ndk/27.2.12479018'
     # Why isn't there a command for this?
     - name: Generate local.properties file
       run: echo 'sdk.dir='$ANDROID_SDK_ROOT > android/local.properties
@@ -143,15 +143,15 @@ jobs:
       run: dev-scripts/lint.sh ndk -t arm64-v8a
       env:
         # The version should match the ndkVersion defined in `android\app\build.gradle`
-        ANDROID_NDK_ROOT: '/usr/local/lib/android/sdk/ndk/25.2.9519653'
-        ANDROID_NDK: '/usr/local/lib/android/sdk/ndk/25.2.9519653'
-        ANDROID_NDK_HOME: '/usr/local/lib/android/sdk/ndk/25.2.9519653'
+        ANDROID_NDK_ROOT: '/usr/local/lib/android/sdk/ndk/27.2.12479018'
+        ANDROID_NDK: '/usr/local/lib/android/sdk/ndk/27.2.12479018'
+        ANDROID_NDK_HOME: '/usr/local/lib/android/sdk/ndk/27.2.12479018'
     # Don't attempt to run tests (can't run on Android).
     - name: Build for Android
       run: cd android && ../gradle/gradle-8.11.1/bin/gradle assembleRelease && mv app/build/outputs/apk/release/app-release.apk ../touchHLE.apk
       env:
         # The version should match the ndkVersion defined in `android\app\build.gradle`
-        ANDROID_NDK_ROOT: '/usr/local/lib/android/sdk/ndk/25.2.9519653'
+        ANDROID_NDK_ROOT: '/usr/local/lib/android/sdk/ndk/27.2.12479018'
     - uses: actions/upload-artifact@v4
       with:
         name: touchHLE_Android_AArch64
