@@ -5,6 +5,7 @@
  */
 //! `UIImage`.
 
+use crate::dyld::{export_c_func, FunctionExports};
 use crate::frameworks::core_graphics::cg_context::CGContextDrawImage;
 use crate::frameworks::core_graphics::cg_image::{
     self, CGImageGetHeight, CGImageGetWidth, CGImageRef, CGImageRelease, CGImageRetain,
@@ -15,9 +16,10 @@ use crate::frameworks::foundation::{ns_data, ns_string, NSInteger};
 use crate::frameworks::uikit::ui_graphics::UIGraphicsGetCurrentContext;
 use crate::fs::GuestPath;
 use crate::image::Image;
+use crate::mem::MutVoidPtr;
 use crate::objc::{
-    autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
-    NSZonePtr,
+    autorelease, id, msg, msg_class, msg_send, nil, objc_classes, release, retain, ClassExports,
+    HostObject, NSZonePtr, SEL,
 };
 use crate::Environment;
 use std::collections::HashMap;
@@ -217,3 +219,75 @@ pub const CLASSES: ClassExports = objc_classes! {
 @end
 
 };
+
+/// Encode as a 24-bit top-down BMP, which needs no extra libraries and can be
+/// opened by any image viewer.
+fn encode_bmp(image: &Image) -> Vec<u8> {
+    let (width, height) = image.dimensions();
+    let padding = (4 - (width as usize * 3) % 4) % 4;
+    let data_size = (width as usize * 3 + padding) * height as usize;
+
+    let mut bmp = Vec::with_capacity(54 + data_size);
+    bmp.extend_from_slice(b"BM");
+    bmp.extend_from_slice(&(54 + data_size as u32).to_le_bytes());
+    bmp.extend_from_slice(&0u32.to_le_bytes()); // reserved
+    bmp.extend_from_slice(&54u32.to_le_bytes()); // pixel data offset
+    bmp.extend_from_slice(&40u32.to_le_bytes()); // info header size
+    bmp.extend_from_slice(&(width as i32).to_le_bytes());
+    bmp.extend_from_slice(&(-(height as i32)).to_le_bytes()); // top-down
+    bmp.extend_from_slice(&1u16.to_le_bytes()); // planes
+    bmp.extend_from_slice(&24u16.to_le_bytes()); // bits per pixel
+    bmp.extend_from_slice(&[0; 24]); // no compression, default values
+
+    for row in image.pixels().chunks(width.max(1) as usize * 4) {
+        for pixel in row.chunks(4) {
+            bmp.extend_from_slice(&[pixel[2], pixel[1], pixel[0]]); // BGR
+        }
+        bmp.resize(bmp.len() + padding, 0);
+    }
+    bmp
+}
+
+/// There is no photo album in touchHLE, so the image is written to the
+/// `touchHLE_photos` folder instead.
+fn UIImageWriteToSavedPhotosAlbum(
+    env: &mut Environment,
+    image: id,
+    completion_target: id,
+    completion_selector: SEL,
+    context_info: MutVoidPtr,
+) {
+    if image != nil {
+        let cg_image = env.objc.borrow::<UIImageHostObject>(image).cg_image;
+        if cg_image != nil {
+            let bmp = encode_bmp(cg_image::borrow_image(&env.objc, cg_image));
+            let dir = crate::paths::user_data_base_path().join("touchHLE_photos");
+            let millis = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |time| time.as_millis());
+            let path = dir.join(format!("photo_{millis}.bmp"));
+            let result = std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&path, bmp));
+            match result {
+                Ok(()) => log!("Saved image to {}", path.display()),
+                Err(e) => log!("Warning: couldn't save image to {}: {}", path.display(), e),
+            }
+        }
+    }
+
+    // - (void)image:didFinishSavingWithError:contextInfo:
+    if completion_target != nil {
+        () = msg_send(
+            env,
+            (
+                completion_target,
+                completion_selector,
+                image,
+                nil,
+                context_info,
+            ),
+        );
+    }
+}
+
+pub const FUNCTIONS: FunctionExports =
+    &[export_c_func!(UIImageWriteToSavedPhotosAlbum(_, _, _, _))];
