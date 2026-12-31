@@ -268,8 +268,12 @@ fn UIImageWriteToSavedPhotosAlbum(
             let path = dir.join(format!("photo_{millis}.bmp"));
             let result = std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&path, bmp));
             match result {
-                Ok(()) => log!("Saved image to {}", path.display()),
-                Err(e) => log!("Warning: couldn't save image to {}: {}", path.display(), e),
+                Ok(()) => {
+                    log!("Saved image to {}", path.display());
+                }
+                Err(e) => {
+                    log!("Warning: couldn't save image to {}: {}", path.display(), e);
+                }
             }
         }
     }
