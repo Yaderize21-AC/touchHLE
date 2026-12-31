@@ -336,13 +336,22 @@ fn AudioQueueEnqueueBufferWithParameters(
     in_start_time: ConstPtr<AudioTimeStamp>,
     out_actual_start_time: MutPtr<AudioTimeStamp>,
 ) -> OSStatus {
-    // TODO
-    assert_eq!(in_trim_frames_at_start, 0);
-    assert_eq!(in_trim_frames_at_end, 0);
-    assert_eq!(in_num_param_values, 0);
-    assert!(in_param_values.is_null());
-    assert!(in_start_time.is_null());
-    assert!(out_actual_start_time.is_null());
+    // TODO: trimming, parameters and scheduled start times are not implemented.
+    // Ignoring them is better than crashing: the buffer still gets played.
+    if in_trim_frames_at_start != 0
+        || in_trim_frames_at_end != 0
+        || in_num_param_values != 0
+        || !in_param_values.is_null()
+        || !in_start_time.is_null()
+        || !out_actual_start_time.is_null()
+    {
+        log_dbg!(
+            "Ignoring AudioQueueEnqueueBufferWithParameters() extras: trim {}/{}, {} params",
+            in_trim_frames_at_start,
+            in_trim_frames_at_end,
+            in_num_param_values
+        );
+    }
     AudioQueueEnqueueBuffer(env, in_aq, in_buffer, in_num_packet_descs, in_packet_descs)
 }
 
